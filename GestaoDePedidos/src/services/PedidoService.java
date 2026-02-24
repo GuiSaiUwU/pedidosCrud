@@ -13,23 +13,31 @@ public class PedidoService {
         this.repository = repository;
     }
 
-    public void cadastrar(String cliente, String descricao, double valor){
+    public boolean validarPedido(String cliente, String descricao, double valor) {
         if (cliente == null || cliente.isEmpty() || cliente.trim().length() < 3) {
-            throw new IllegalArgumentException("Cliente tem nome inválido");
+            System.out.println("Cliente tem nome inválido");
+            return false;
         }
 
         if (descricao == null || descricao.isEmpty() || cliente.trim().length() < 5) {
-            throw new IllegalArgumentException("Descrição inválida");
+            System.out.println("Descrição inválida");
+            return false;
         }
 
         if (valor <= 0) {
-            throw new IllegalArgumentException("Valor inválido");
+            System.out.println("Valor inválido");
+            return false;
         }
 
-        StatusPedido statusPedido = StatusPedido.CRIADO;
+        return true;
+    }
 
-        Pedido pedido = new Pedido(cliente, descricao, valor, statusPedido);
-        repository.salvar(pedido);
+    public void cadastrarPedido(String cliente, String descricao, double valor){
+        if (validarPedido(cliente, descricao, valor)) {
+            StatusPedido statusPedido = StatusPedido.CRIADO;
+            Pedido pedido = new Pedido(cliente, descricao, valor, statusPedido);
+            repository.salvar(pedido);
+        }
     }
 
     public List<Pedido> listarPedidos(){
@@ -40,40 +48,64 @@ public class PedidoService {
         return repository.buscarPorId(id);
     }
 
-    public boolean atualizarPedido(Pedido pedido){
-        return repository.atualizar(pedido);
+    public boolean atualizarPedido(Pedido pedido, String cliente, String descricao, double valor){
+        if (validarPedido(cliente, descricao, valor)) {
+            pedido.setCliente(cliente);
+            pedido.setDescricao(descricao);
+            pedido.setValor(valor);
+            return repository.atualizar(pedido);
+        }
+        return false;
     }
 
     public boolean removerPedido(int id){
-        return repository.deletar(id);
+        Optional<Pedido> pedido = buscarPedidoPorId(id);
+        if (pedido.isPresent()) {
+            if (pedido.get().getStatus() != StatusPedido.ENVIADO) {
+                return repository.deletar(id);
+            }
+        }
+
+        System.out.println("Não é possivel remover um pedido já enviado");
+        return false;
     }
 
     public void marcarComoPago(Pedido pedido){
         StatusPedido status = pedido.getStatus();
 
         if (status == StatusPedido.CANCELADO) {
-            throw new IllegalArgumentException("Não é possível pagar pedidos cancelados");
+            System.out.println("Não é possível pagar pedidos cancelados");
+            return;
         }
 
         pedido.setStatus(StatusPedido.PAGO);
+        repository.salvar(pedido);
     }
 
     public void marcarComoEnviado(Pedido pedido){
         StatusPedido status = pedido.getStatus();
 
         if (status == StatusPedido.CANCELADO) {
-            throw new IllegalArgumentException("Não é possível pagar pedidos cancelados");
+            System.out.println("Não é possível pagar pedidos cancelados");
+            return;
         }
 
         if (!(status == StatusPedido.PAGO)) {
-            throw new IllegalArgumentException("Não é possivel enviar um pedido antes de paga-lo");
+            System.out.println("Não é possivel enviar um pedido antes de paga-lo");
+            return;
         }
 
-        pedido.setStatus(StatusPedido.PAGO);
+        pedido.setStatus(StatusPedido.ENVIADO);
+        repository.salvar(pedido);
     }
 
     public void cancelarPedido(Pedido pedido){
+        if (pedido.getStatus().equals(StatusPedido.ENVIADO)) {
+            System.out.println("Não pode ser cancelado um pedido já enviado");
+            return;
+        }
         pedido.setStatus(StatusPedido.CANCELADO);
+        repository.salvar(pedido);
     }
 
 // Métodos:

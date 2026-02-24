@@ -1,6 +1,7 @@
 package controllers;
 
 import entidades.Pedido;
+import entidades.StatusPedido;
 import services.PedidoService;
 
 import java.util.List;
@@ -60,6 +61,14 @@ public class PedidoController {
                     marcarComoEnviado();
                     break;
                 case 7:
+                    cancelarPedido();
+                    break;
+                case 8:
+                    removerPedido();
+                    break;
+                case 0:
+                    System.exit(0);
+
             }
 
         }
@@ -72,10 +81,10 @@ public class PedidoController {
         System.out.print("Insira o descricao: ");
         String descricao = scanner.nextLine();
 
-        System.out.print("O Valor: ");
-        Double valor = Double.parseDouble(scanner.nextLine());
+        System.out.print("Insira o valor: ");
+        double valor = Double.parseDouble(scanner.nextLine());
 
-        service.cadastrar(cliente, descricao, valor);
+        service.cadastrarPedido(cliente, descricao, valor);
         System.out.println("Pedido cadastrado com sucesso!");
     }
 
@@ -97,6 +106,78 @@ public class PedidoController {
     }
 
     public void atualizarPedido() {
-        
+        System.out.print("Insira o ID do pedido: ");
+        int pedidoPorId = Integer.parseInt(scanner.nextLine());
+        Optional<Pedido> pedido = buscarPedidoPorId(pedidoPorId);
+
+        if (pedido.isEmpty()) {
+            System.out.println("Não encontrei o ID :(");
+            return;
+        }
+
+        Pedido pedidoAtual = pedido.get();
+        if (pedidoAtual.getStatus() == StatusPedido.CANCELADO) {
+            System.out.println("Não é possível alterar um pedido cancelado");
+            return;
+        }
+
+        System.out.print("Insira o novo cliente: ");
+        String cliente = scanner.nextLine();
+
+        System.out.print("Insira a nova descricao: ");
+        String descricao = scanner.nextLine();
+
+        System.out.print("Insira o novo valor: ");
+        double valor = Double.parseDouble(scanner.nextLine());
+
+        service.atualizarPedido(pedidoAtual, cliente, descricao, valor);
+    }
+
+    public void marcarComoPago() {
+        System.out.print("Insira o ID do pedido: ");
+        int pedidoPorId = Integer.parseInt(scanner.nextLine());
+        Optional<Pedido> pedido = buscarPedidoPorId(pedidoPorId);
+
+        if (pedido.isEmpty()) {
+            System.out.println("Não encontrei o ID :(");
+            return;
+        }
+
+        Pedido pedidoAtual = pedido.get();
+        service.marcarComoPago(pedidoAtual);
+    }
+
+    public void marcarComoEnviado() {
+        System.out.print("Insira o ID do pedido: ");
+        int pedidoPorId = Integer.parseInt(scanner.nextLine());
+        Optional<Pedido> pedido = buscarPedidoPorId(pedidoPorId);
+
+        if (pedido.isEmpty()) {
+            System.out.println("Não encontrei o ID :(");
+            return;
+        }
+
+        Pedido pedidoAtual = pedido.get();
+        service.marcarComoEnviado(pedidoAtual);
+    }
+
+    public void cancelarPedido() {
+        System.out.print("Insira o ID do pedido: ");
+        int pedidoPorId = Integer.parseInt(scanner.nextLine());
+        Optional<Pedido> pedido = buscarPedidoPorId(pedidoPorId);
+
+        if (pedido.isEmpty()) {
+            System.out.println("Não encontrei o ID :(");
+            return;
+        }
+
+        Pedido pedidoAtual = pedido.get();
+        service.cancelarPedido(pedidoAtual);
+    }
+
+    public void removerPedido() {
+        System.out.print("Insira o ID do pedido: ");
+        int pedidoPorId = Integer.parseInt(scanner.nextLine());
+        service.removerPedido(pedidoPorId);
     }
 }
